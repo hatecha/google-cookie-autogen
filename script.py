@@ -15,8 +15,6 @@ try:
 except:
     use_display = False
 
-QUERY = "test"
-
 def run_script(knitsail, script):
     if use_display:
         display = Display(visible=0, size=(1920, 1080))
@@ -36,7 +34,7 @@ def run_script(knitsail, script):
 
     if use_display:
         display.stop()
-    
+
     return result
 
 def solve_captcha_attempt(sitekey, s, cookies):
@@ -127,15 +125,18 @@ def main():
         "http": proxy,
         "https": proxy
     }
-    result = session.get(f"https://www.google.com/search", params={"q": QUERY})
+    result = session.get(f"https://www.google.com/finance/quote")
     while True:
         if "knitsail" in result.text:
             soup = BeautifulSoup(result.text, "html.parser")
-            knitsail = soup.find_all("script")[2].get_text()
-            p = result.text.split("var p='")[1].split("'")[0]
-            eid = result.text.split("var eid='")[1].split("'")[0]
-            session.cookies.update({"SG_SS": sg_ss(knitsail, p, QUERY)})
-            result = session.get(f"https://www.google.com/search", params={"q": QUERY, "sei": eid}, headers={"referer": f"https://www.google.com/search?q={QUERY}"})
+            #print(soup.find_all("script"))
+            knitsail = soup.find_all("script")[0].get_text()
+            p = result.text.split("var program='")[1].split("'")[0]
+            eid = result.text.split("var eventId='")[1].split("'")[0]
+            signature = result.text.split("var signature='")[1].split("'")[0]
+            sg_frontend = result.text.split("var frontend='")[1].split("'")[0]
+            session.cookies.update({"SG_SS": sg_ss(knitsail, p, "")})
+            result = session.get(f"https://www.google.com/sgsync", params={"url": "https://www.google.com/finance/quote", "sig": signature, "sg_fe": sg_frontend, "ei": eid}, headers={"referer": "https://www.google.com/finance/quote"})
         elif "captcha-form" in result.text:
             soup = BeautifulSoup(result.text, "html.parser")
             payload = {
